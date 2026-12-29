@@ -1,0 +1,214 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import { collectArticleTags, getUnifiedArticles } from '@/lib/articles';
+import { formatShortDate } from '@/lib/content';
+
+const articles = await getUnifiedArticles();
+const tagOptions = collectArticleTags(articles);
+
+const byYear = new Map<number, typeof articles>();
+for (const article of articles) {
+  const year = article.date.getFullYear();
+  const list = byYear.get(year) ?? [];
+  list.push(article);
+  byYear.set(year, list);
+}
+const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
+---
+
+<BaseLayout
+  title="Blog"
+  description="Research notes, technical writing, personal essays, and travel schedules — with LaTeX math, code blocks, and Markdown Gantt charts."
+>
+  <header class="pb-2">
+    <h1 class="font-serif-editorial text-3xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[2.1rem]">
+      Blog
+    </h1>
+
+    <div
+      class="mt-4 flex flex-wrap items-center gap-1.5"
+      id="blog-filter-bar"
+      role="group"
+      aria-label="Filter articles by tag"
+    >
+      <button
+        type="button"
+        data-tag="all"
+        aria-pressed="true"
+        class="tag-pill cursor-pointer"
+      >
+        All ({articles.length})
+      </button>
+      {tagOptions.map(({ tag, count }) => (
+        <button
+          type="button"
+          data-tag={tag}
+          aria-pressed="false"
+          class="tag-pill cursor-pointer"
+        >
+          {tag}
+          {count > 0 && <span class="opacity-65 tabular-nums">({count})</span>}
+        </button>
+      ))}
+    </div>
+  </header>
+
+  <div
+    id="blog-empty-state"
+    class="mt-6 hidden rounded-[8px] border border-[var(--rule-subtle)] bg-[var(--bg-card)] px-6 py-10 text-center"
+  >
+    <p class="text-sm text-[var(--ink-secondary)]">
+      No articles tagged <strong id="blog-empty-tag" class="text-[var(--ink-primary)]"></strong> yet.
+    </p>
+    <button type="button" id="blog-empty-reset" class="tag-pill mt-4 cursor-pointer">
+      Show all articles
+    </button>
+  </div>
+
+  <div class="mt-6 space-y-10" id="blog-catalogue">
+    {years.map(([year, yearArticles]) => (
+      <section class="blog-year-group" data-year={year}>
+        <div class="mb-3 flex items-baseline gap-4">
+          <h2 class="font-serif-editorial text-xl font-bold text-[var(--ink-primary)] tabular-nums">
+            {year}
+          </h2>
+          <div class="h-px flex-1 bg-[var(--rule-subtle)]" />
+        </div>
+
+        <div class="divide-y divide-[var(--rule-subtle)]">
+          {yearArticles.map((article) => (
+            <article
+              class="blog-entry group py-4.5 first:pt-2"
+              data-tags={article.tags.map((t) => t.toLowerCase()).join('|')}
+            >
+              <div class="grid grid-cols-1 gap-1.5 sm:grid-cols-[108px_1fr] sm:gap-6">
+                <div class="pt-1 font-mono-code text-xs text-[var(--ink-muted)] tabular-nums">
+                  {formatShortDate(article.date)}
+                </div>
+
+                <div class="min-w-0">
+                  <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 class="font-serif-editorial text-[1.08rem] font-bold leading-snug text-[var(--ink-primary)]">
+                      <a
+                        href={article.url}
+                        class="no-underline transition-colors group-hover:text-[var(--accent-pine)]"
+                      >
+                        {article.title}
+                      </a>
+                    </h3>
+                    <span class="shrink-0 font-mono-code text-[0.7rem] text-[var(--ink-muted)] tabular-nums">
+                      {article.readMins} min read
+                    </span>
+                  </div>
+
+                  {article.summary && (
+                    <p class="mt-1.5 text-[0.88rem] leading-relaxed text-[var(--ink-secondary)]">
+                      {article.summary}
+                    </p>
+                  )}
+
+                  {article.tags.length > 0 && (
+                    <div class="mt-2.5 flex flex-wrap gap-1.5">
+                      {article.tags.map((tag) => (
+                        <button
+                          type="button"
+                          data-entry-tag={tag}
+                          class="tag-pill cursor-pointer"
+                        >
+                          {tag}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+
+  <script is:inline>
+    (() => {
+      const filterButtons = Array.from(document.querySelectorAll('#blog-filter-bar button[data-tag]'));
+      const entryTagButtons = Array.from(document.querySelectorAll('button[data-entry-tag]'));
+      const entries = Array.from(document.querySelectorAll('.blog-entry'));
+      const groups = Array.from(document.querySelectorAll('.blog-year-group'));
+      const emptyBox = document.getElementById('blog-empty-state');
+      const emptyTagEl = document.getElementById('blog-empty-tag');
+      const resetBtn = document.getElementById('blog-empty-reset');
+
+      function applyTag(selectedRaw, syncUrl = true) {
+        const selectedLower = (selectedRaw || 'all').toLowerCase();
+
+        filterButtons.forEach((btn) => {
+          const tag = (btn.getAttribute('data-tag') || 'all').toLowerCase();
+          btn.setAttribute('aria-pressed', String(tag === selectedLower));
+        });
+
+        let visibleTotal = 0;
+        entries.forEach((el) => {
+          const raw = el.getAttribute('data-tags') || '';
+          const tags = raw ? raw.split('|') : [];
+          const show = selectedLower === 'all' || tags.includes(selectedLower);
+          el.classList.toggle('hidden', !show);
+          if (show) visibleTotal += 1;
+        });
+
+        groups.forEach((g) => {
+          const visibleCount = g.querySelectorAll('.blog-entry:not(.hidden)').length;
+          g.classList.toggle('hidden', visibleCount === 0);
+        });
+
+        if (emptyBox) {
+          emptyBox.classList.toggle('hidden', visibleTotal > 0);
+          if (emptyTagEl && visibleTotal === 0) {
+            emptyTagEl.textContent = selectedRaw;
+          }
+        }
+
+        if (syncUrl) {
+          try {
+            const url = new URL(window.location.href);
+            if (selectedLower === 'all') {
+              url.searchParams.delete('tag');
+            } else {
+              url.searchParams.set('tag', selectedRaw);
+            }
+            window.history.replaceState({}, '', url.toString());
+          } catch {}
+        }
+      }
+
+      filterButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          applyTag(btn.getAttribute('data-tag') || 'all');
+        });
+      });
+
+      entryTagButtons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tag = btn.getAttribute('data-entry-tag') || 'all';
+          applyTag(tag);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+      });
+
+      resetBtn?.addEventListener('click', () => applyTag('all'));
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const qTag = params.get('tag');
+        if (qTag) {
+          const matchedBtn = filterButtons.find(
+            (b) => (b.getAttribute('data-tag') || '').toLowerCase() === qTag.toLowerCase(),
+          );
+          if (matchedBtn) {
+            applyTag(matchedBtn.getAttribute('data-tag') || 'all', false);
+          }
+        }
+      } catch {}
+    })();
+  </script>
+</BaseLayout>
