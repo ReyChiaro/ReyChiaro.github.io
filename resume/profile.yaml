@@ -1,0 +1,144 @@
+site:
+  brand: "Chiaro"
+  subtitle: "Notes on Visual Generation, Efficient Inference & Craft"
+  description: "Rui Xu (Chiaro) — M.S. at Southeast University and Intern at LightX2V."
+  githubUsername: "ReyChiaro"
+  copyrightStartYear: 2025
+
+person:
+  name: "Rui Xu"
+  role: "M.S. Student · Southeast University · Intern at LightX2V"
+  location: ""
+  avatar: "resume/avatar.jpg"
+  bio:
+    - "I am a graduate student and master at [Southeast University](https://www.seu.edu.cn/), currently interning on the [LightX2V](https://github.com/ModelTC/LightX2V) team for high-performance inference and training architectures."
+    - "My research interests span **image/video/audio diffusion and flow-matching models**, **world models**, **training and inference architectures**, and **AI agents**. I am actively open to **research and project collaborations** — feel free to reach out via [email](mailto:chiaroair@gmail.com) or [GitHub](https://github.com/ReyChiaro)."
+    - "Beyond research and coding, I enjoy photography, anime, reading, walking, and skiing. While AI can synthesize vivid images, videos, and virtual worlds, real-world wisdom and natural art remain deeply worth experiencing."
+  interests:
+    - "Image/Video/Audio Diffusion/Flow-Matching Models"
+    - "World Models"
+    - "Training and Inference Architectures"
+    - "AI Agents"
+  links:
+    - label: "Email"
+      url: "mailto:chiaroair@gmail.com"
+      icon: "mail"
+      handle: "chiaroair@gmail.com"
+    - label: "GitHub"
+      url: "https://github.com/ReyChiaro"
+      icon: "github"
+      handle: "@ReyChiaro"
+    - label: "Hugging Face"
+      url: "https://huggingface.co/ReyChiaro"
+      icon: "huggingface"
+      handle: "@ReyChiaro"
+    - label: "LinkedIn"
+      url: "https://www.linkedin.com/in/rui-xu-495023424/"
+      icon: "linkedin"
+      handle: "Rui Xu"
+    - label: "X"
+      url: "https://x.com/ReyChiaro"
+      icon: "twitter"
+      handle: "@ReyChiaro"
+
+news:
+  - date: "2027"
+    badge: "ICLR 2027 Poster"
+    tone: "plum"
+    text: "**MaskFlow** was accepted to ICLR 2027 as a Poster — precise, consistent, and seamless regional image editing."
+    links:
+      - label: "Project Page"
+        url: "https://reychiaro.github.io/MaskFlow"
+      - label: "Paper"
+        url: "https://arxiv.org/abs/2608.06929"
+      - label: "Code"
+        url: "https://github.com/ReyChiaro/MaskFlow"
+
+  - date: "Aug 2026"
+    badge: "arXiv:2608.08125"
+    tone: "slate"
+    text: "Released **StyleController** — continuous image stylization with smooth transitions, including model weights and the SmoothStyle dataset."
+    links:
+      - label: "Project Page"
+        url: "https://reychiaro.github.io/StyleController/"
+      - label: "Paper"
+        url: "https://arxiv.org/abs/2608.08125"
+      - label: "Code"
+        url: "https://github.com/ReyChiaro/StyleController"
+
+  - date: "Mar 2026"
+    badge: "Internship"
+    tone: "pine"
+    text: "Joined **SenseTime (ModelTC)** as an Algorithm Intern working on **LightX2V** and **flow-tuner**."
+    links:
+      - label: "LightX2V"
+        url: "https://github.com/ModelTC/LightX2V"
+
+education:
+  - institution: "Southeast University"
+    url: "https://www.seu.edu.cn/"
+    degree: "M.S. in Computer Science"
+    period: "2024–2027 (expected)"
+    location: "Nanjing, China"
+    logos:
+      - src: "resume/logos/southeast-university.png"
+        alt: "Southeast University"
+      - src: "resume/logos/palm-lab.png"
+        alt: "PALM Lab"
+    highlights: []
+
+  - institution: "Southeast University"
+    url: "https://www.seu.edu.cn/"
+    degree: "B.S. in Mathematics"
+    period: "2020–2024"
+    location: "Nanjing, China"
+    logos:
+      - src: "resume/logos/southeast-university.png"
+        alt: "Southeast University"
+      - src: "resume/logos/wjx-seu.png"
+        alt: "Chien-Shiung Wu College, SEU"
+    highlights: []
+
+internships:
+  - organization: "SenseTime"
+    subOrganization: "ModelTC Team"
+    role: "Algorithm Intern"
+    period: "Mar 2026–Present"
+    location: "Shanghai, China"
+    url: "https://github.com/ModelTC/LightX2V"
+    logos:
+      - src: "resume/logos/sensetime-mark.png"
+        alt: "SenseTime"
+      - src: "resume/logos/lightx2v-mark.png"
+        alt: "LightX2V"
+    summary: "Algorithm intern at SenseTime ([ModelTC](https://github.com/ModelTC)), developing inference optimization and post-training infrastructure for visual and multimodal generative models."
+    projects:
+      - name: "LightX2V"
+        url: "https://github.com/ModelTC/LightX2V"
+        private: false
+        description: "Lightweight, high-performance inference framework for image, video, and multimodal generation models supporting few-step distillation, quantization (FP8 / W8A8 / W4A4), feature caching, and parallel execution."
+      - name: "flow-tuner"
+        private: true
+        description: "[ModelTC](https://github.com/ModelTC) internal multi-role post-training framework for conditional diffusion and flow-matching models, supporting DMD, teacher-forcing, autoregressive self-forcing, FSDP2 weight sharding, and modular algorithm plugins."
+    highlights: []
+    tags: ["LightX2V", "flow-tuner", "Efficient Inference", "Post-Training"]
+
+  - organization: "Shanghai Jiao Tong University"
+    subOrganization: "School of AI (SAI)"
+    role: "Research Assistant"
+    period: "Jul 2025–Dec 2025"
+    location: "Shanghai, China"
+    url: "https://soai.sjtu.edu.cn/"
+    logos:
+      - src: "resume/logos/sjtu.png"
+        alt: "Shanghai Jiao Tong University"
+      - src: "resume/logos/sjtu-sai.svg"
+        alt: "School of Artificial Intelligence, SJTU"
+    summary: "Research Assistant at the School of Artificial Intelligence (SAI), Shanghai Jiao Tong University, working on diffusion models for controllable image stylization and multi-image generation."
+    projects:
+      - name: "StyleController"
+        url: "https://github.com/ReyChiaro/StyleController"
+        private: false
+        description: "Controllable continuous image stylization framework with LoRA endpoints and anchor projectors for smooth style-strength interpolation."
+    highlights: []
+    tags: ["Diffusion Models", "Image Stylization", "Visual Generation"]
