@@ -1,0 +1,40 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import PolaroidGallery, { type PolaroidRecord } from '@/components/PolaroidGallery';
+import { DEFAULT_GALLERY_TAGS, getGalleryItems } from '@/lib/content';
+
+const galleryItems = await getGalleryItems();
+const records: PolaroidRecord[] = galleryItems.map((item) => ({
+  id: item.id,
+  title: item.title,
+  subtitle: item.subtitle,
+  date: item.date,
+  image: item.resolvedImage,
+  aspect: item.aspect,
+  aspectRatio: item.aspectRatio,
+  frame: item.frame,
+  location: item.location,
+  camera: item.camera,
+  status: item.status,
+  rating: item.rating,
+  releaseYear: item.releaseYear,
+  quote: item.quote,
+  tags: item.tags,
+  note: item.note,
+  isCollection: item.isCollection,
+  photos: item.resolvedPhotos,
+}));
+---
+
+<BaseLayout
+  title="Gallery"
+  description="Photography, film frames, and anime favorites — displayed as tabletop Polaroids with scatter and chronological views."
+>
+  <header class="pb-3">
+    <h1 class="font-serif-editorial text-3xl font-semibold tracking-[-0.02em] text-[var(--ink-primary)] sm:text-[2.1rem]">
+      Gallery
+    </h1>
+  </header>
+
+  <PolaroidGallery client:load items={records} defaultTags={DEFAULT_GALLERY_TAGS} />
+</BaseLayout>
