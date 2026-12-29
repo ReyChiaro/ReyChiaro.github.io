@@ -1,0 +1,185 @@
+---
+interface Props {
+  brand: string;
+  avatar?: string | null;
+  currentPath: string;
+}
+
+const { brand, avatar, currentPath } = Astro.props;
+
+const navItems = [
+  { href: '/', label: 'About', match: (p: string) => p === '/' },
+  { href: '/blog', label: 'Blog', match: (p: string) => p.startsWith('/blog') },
+  { href: '/gallery', label: 'Gallery', match: (p: string) => p.startsWith('/gallery') },
+];
+---
+
+<header
+  class="sticky top-0 z-30 border-b border-[var(--rule-subtle)] bg-[color-mix(in_oklch,var(--bg-paper)_84%,transparent)] backdrop-blur-[6px]"
+>
+  <div class="mx-auto flex h-11 max-w-[820px] items-center justify-between px-5 sm:px-6">
+    <a
+      href="/"
+      class="group flex items-center gap-2 text-[var(--ink-primary)] no-underline focus-visible:outline-2"
+    >
+      {avatar && (
+        <img
+          src={avatar}
+          alt={brand}
+          class="h-6 w-6 rounded-full border border-[var(--rule-subtle)] object-cover"
+        />
+      )}
+      <span class="font-serif-editorial text-[1.08rem] font-medium tracking-[-0.015em]">
+        {brand}
+      </span>
+    </a>
+
+    <div class="flex items-center gap-2 sm:gap-4">
+      <nav aria-label="Primary" class="hidden items-center gap-1 md:flex">
+        {navItems.map((item) => {
+          const active = item.match(currentPath);
+          return (
+            <a
+              href={item.href}
+              aria-current={active ? 'page' : undefined}
+              class:list={[
+                'relative px-2.5 py-0.5 text-[0.9rem] leading-snug no-underline transition-colors duration-150',
+                active
+                  ? 'font-semibold text-[var(--ink-primary)]'
+                  : 'text-[var(--ink-secondary)] hover:text-[var(--ink-primary)]',
+              ]}
+            >
+              <span>{item.label}</span>
+              {active && (
+                <span
+                  class="absolute inset-x-2.5 -bottom-0.5 h-[1.5px] rounded-full bg-[var(--ink-primary)]"
+                  aria-hidden="true"
+                />
+              )}
+            </a>
+          );
+        })}
+      </nav>
+
+      <button
+        type="button"
+        id="theme-toggle"
+        aria-label="Toggle color theme"
+        title="Toggle Light / Dark theme"
+        class="pressable inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-[var(--rule-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--ink-secondary)] hover:border-[var(--rule-strong)] hover:text-[var(--ink-primary)] sm:w-[4.75rem] cursor-pointer"
+      >
+        <svg
+          class="theme-icon-sun hidden h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg
+          class="theme-icon-moon hidden h-3.5 w-3.5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+        <span class="theme-label hidden w-[5ch] text-left font-mono-code text-[0.68rem] tracking-wide sm:inline">Light</span>
+      </button>
+
+      <button
+        type="button"
+        id="mobile-menu-toggle"
+        aria-expanded="false"
+        aria-controls="mobile-nav"
+        aria-label="Toggle navigation menu"
+        class="pressable inline-flex h-7 w-7 items-center justify-center rounded-full border border-[var(--rule-subtle)] bg-[var(--bg-card)] text-[var(--ink-secondary)] hover:border-[var(--rule-strong)] md:hidden cursor-pointer"
+      >
+        <svg
+          class="h-4 w-4"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <nav
+    id="mobile-nav"
+    aria-label="Mobile"
+    class="hidden border-t border-[var(--rule-subtle)] bg-[var(--bg-paper)] px-5 py-3 md:hidden"
+  >
+    <div class="grid grid-cols-3 gap-2">
+      {navItems.map((item) => {
+        const active = item.match(currentPath);
+        return (
+          <a
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            class:list={[
+              'flex items-center justify-center rounded-[6px] border px-3 py-1.5 text-xs font-bold no-underline',
+              active
+                ? 'border-[var(--ink-primary)] bg-[var(--ink-primary)] text-[var(--bg-paper)]'
+                : 'border-[var(--rule-strong)] bg-[var(--bg-card)] text-[var(--ink-primary)]',
+            ]}
+          >
+            {item.label}
+          </a>
+        );
+      })}
+    </div>
+  </nav>
+</header>
+
+<script is:inline>
+  (() => {
+    const STORAGE_KEY = 'chiaro-color-theme';
+    const root = document.documentElement;
+    const toggleBtn = document.getElementById('theme-toggle');
+    const mobileBtn = document.getElementById('mobile-menu-toggle');
+    const mobileNav = document.getElementById('mobile-nav');
+
+    function syncThemeUI() {
+      const isDark = root.getAttribute('data-theme') === 'dark';
+      const sun = toggleBtn?.querySelector('.theme-icon-sun');
+      const moon = toggleBtn?.querySelector('.theme-icon-moon');
+      const label = toggleBtn?.querySelector('.theme-label');
+      if (sun) sun.classList.toggle('hidden', !isDark);
+      if (moon) moon.classList.toggle('hidden', isDark);
+      if (label) label.textContent = isDark ? 'Dark' : 'Light';
+    }
+
+    syncThemeUI();
+
+    toggleBtn?.addEventListener('click', () => {
+      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      const next = current === 'dark' ? 'light' : 'dark';
+      root.setAttribute('data-theme', next);
+      try {
+        localStorage.setItem(STORAGE_KEY, next);
+      } catch {}
+      syncThemeUI();
+    });
+
+    mobileBtn?.addEventListener('click', () => {
+      const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+      mobileBtn.setAttribute('aria-expanded', String(!expanded));
+      mobileNav?.classList.toggle('hidden', expanded);
+    });
+  })();
+</script>

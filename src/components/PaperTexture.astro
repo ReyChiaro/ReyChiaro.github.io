@@ -1,0 +1,263 @@
+---
+/**
+ * Procedural Handmade Long-Fiber Paper Surface (随机生成草木/洒金纤维纸面):
+ * - Generates genuinely unique, non-repeating multi-tone organic paper fibers
+ *   on every visit as lightweight vector SVG paths across the full document.
+ * - Uses CSS custom properties (--fiber-t0a..t5c) so Light (natural hemp on pure white)
+ *   and Dark (varied-shade gold on near-black charcoal) switch instantaneously without redraw.
+ * - Incrementally extends only newly revealed bands when accordions expand or window widens,
+ *   preserving zero layout shift (CLS = 0) and zero scroll overhead.
+ * - Falls back gracefully to static seamless SVG tile when JS is unavailable.
+ */
+---
+
+<div id="paper-canvas-backdrop" class="paper-canvas-backdrop" aria-hidden="true">
+  <div class="paper-fibers-layer"></div>
+  <svg
+    id="paper-fibers-svg"
+    class="paper-fibers-svg"
+    xmlns="http://www.w3.org/2000/svg"
+    aria-hidden="true"
+  ></svg>
+</div>
+
+<script is:inline>
+  (() => {
+    const backdrop = document.getElementById('paper-canvas-backdrop');
+    const svg = document.getElementById('paper-fibers-svg');
+    if (!backdrop || !svg) return;
+
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    const rootGroup = document.createElementNS(SVG_NS, 'g');
+    rootGroup.setAttribute('fill', 'none');
+    rootGroup.setAttribute('stroke-linecap', 'round');
+    rootGroup.setAttribute('stroke-linejoin', 'round');
+    svg.appendChild(rootGroup);
+
+    // Fresh entropy per visit via crypto.getRandomValues (mulberry32 PRNG)
+    let seed = (Date.now() ^ (Math.random() * 0xffffffff)) >>> 0;
+    try {
+      const buf = new Uint32Array(1);
+      window.crypto.getRandomValues(buf);
+      seed = buf[0] || seed;
+    } catch {}
+
+    function rand() {
+      seed = (seed + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    }
+
+    const rRange = (min, max) => min + rand() * (max - min);
+    const pick = (arr) => arr[(rand() * arr.length) | 0];
+    const fmt = (n) => n.toFixed(1);
+
+    // Density reference area matches the 840x840 handmade paper sheet (705,600 px^2)
+    const UNIT_AREA = 840 * 840;
+
+    const TIERS = [
+      // Tier 1: Very faint long background hair-fibers
+      {
+        countPerUnit: 27,
+        len: [34, 96],
+        wobble: [4, 15],
+        width: [0.58, 1.04],
+        opacity: [0.34, 0.56],
+        vars: ['var(--fiber-t1a)', 'var(--fiber-t1b)', 'var(--fiber-t1c)'],
+      },
+      // Tier 2: Soft warm-tan / antique-gold mid-length fibers
+      {
+        countPerUnit: 20,
+        len: [22, 68],
+        wobble: [3, 12],
+        width: [0.52, 0.94],
+        opacity: [0.30, 0.50],
+        vars: ['var(--fiber-t2a)', 'var(--fiber-t2b)', 'var(--fiber-t2c)'],
+      },
+      // Tier 3: Medium hemp / brushed-gold fibers
+      {
+        countPerUnit: 15,
+        len: [16, 52],
+        wobble: [2.5, 9],
+        width: [0.52, 0.92],
+        opacity: [0.28, 0.48],
+        vars: ['var(--fiber-t3a)', 'var(--fiber-t3b)', 'var(--fiber-t3c)'],
+      },
+      // Tier 4: Sparse dark-bark / bright-gold leaf accent strands
+      {
+        countPerUnit: 9,
+        len: [11, 34],
+        wobble: [1.5, 6.5],
+        width: [0.64, 1.08],
+        opacity: [0.36, 0.62],
+        vars: ['var(--fiber-t4a)', 'var(--fiber-t4b)', 'var(--fiber-t4c)'],
+      },
+    ];
+
+    function makeFiberPath(x0, y0, len, maxWobble) {
+      const ang = rand() * Math.PI * 2;
+      const dx = Math.cos(ang) * len;
+      const dy = Math.sin(ang) * len;
+      const nx = -Math.sin(ang);
+      const ny = Math.cos(ang);
+
+      const c1 = rRange(-maxWobble, maxWobble);
+      const c2 = rRange(-maxWobble, maxWobble);
+      const x1 = x0 + dx * rRange(0.22, 0.38) + nx * c1;
+      const y1 = y0 + dy * rRange(0.22, 0.38) + ny * c1;
+      const x2 = x0 + dx * rRange(0.62, 0.78) + nx * c2;
+      const y2 = y0 + dy * rRange(0.62, 0.78) + ny * c2;
+      const x3 = x0 + dx;
+      const y3 = y0 + dy;
+
+      return `M${fmt(x0)} ${fmt(y0)} C${fmt(x1)} ${fmt(y1)} ${fmt(x2)} ${fmt(y2)} ${fmt(x3)} ${fmt(y3)}`;
+    }
+
+    function populateRect(xMin, yMin, width, height) {
+      if (width <= 0 || height <= 0) return;
+      const areaRatio = (width * height) / UNIT_AREA;
+      const frag = document.createDocumentFragment();
+
+      // Soft stratified jitter helper (shuffled grid cells -> organic non-clumping dispersion)
+      function samplePoints(expectedCount) {
+        const count = Math.floor(expectedCount) + (rand() < expectedCount % 1 ? 1 : 0);
+        if (count <= 0) return [];
+        const cols = Math.max(1, Math.round(Math.sqrt(count * (width / Math.max(1, height)))));
+        const rows = Math.max(1, Math.ceil(count / cols));
+        const total = cols * rows;
+        const order = Array.from({ length: total }, (_, idx) => idx);
+        for (let i = total - 1; i > 0; i--) {
+          const j = (rand() * (i + 1)) | 0;
+          const tmp = order[i];
+          order[i] = order[j];
+          order[j] = tmp;
+        }
+        const cw = width / cols;
+        const ch = height / rows;
+        const pts = [];
+        for (let i = 0; i < count; i++) {
+          const idx = order[i];
+          const r = Math.floor(idx / cols);
+          const c = idx % cols;
+          pts.push([
+            xMin + (c + rand()) * cw,
+            yMin + (r + rand()) * ch,
+          ]);
+        }
+        return pts;
+      }
+
+      // Tier 0: Faint organic pulp watermarks
+      for (const [cx, cy] of samplePoints(6 * areaRatio)) {
+        const el = document.createElementNS(SVG_NS, 'ellipse');
+        const rx = rRange(3.8, 6.8);
+        const ry = rRange(3.6, 6.8);
+        const rot = Math.round(rand() * 180);
+        el.setAttribute('cx', fmt(cx));
+        el.setAttribute('cy', fmt(cy));
+        el.setAttribute('rx', fmt(rx));
+        el.setAttribute('ry', fmt(ry));
+        el.setAttribute('transform', `rotate(${rot} ${fmt(cx)} ${fmt(cy)})`);
+        el.setAttribute('fill', pick(['var(--fiber-t0a)', 'var(--fiber-t0b)']));
+        el.setAttribute('fill-opacity', rRange(0.24, 0.34).toFixed(2));
+        el.setAttribute('stroke', 'none');
+        frag.appendChild(el);
+      }
+
+      // Tiers 1–4: Multi-tone organic cubic-Bezier fibers
+      for (const tier of TIERS) {
+        for (const [x0, y0] of samplePoints(tier.countPerUnit * areaRatio)) {
+          const path = document.createElementNS(SVG_NS, 'path');
+          const len = rRange(tier.len[0], tier.len[1]);
+          const wob = rRange(tier.wobble[0], tier.wobble[1]);
+          path.setAttribute('d', makeFiberPath(x0, y0, len, wob));
+          path.setAttribute('stroke', pick(tier.vars));
+          path.setAttribute('stroke-width', rRange(tier.width[0], tier.width[1]).toFixed(2));
+          path.setAttribute('stroke-opacity', rRange(tier.opacity[0], tier.opacity[1]).toFixed(2));
+          frag.appendChild(path);
+        }
+      }
+
+      // Tier 5: Tiny mineral / botanical micro-specks
+      for (const [cx, cy] of samplePoints(7 * areaRatio)) {
+        const el = document.createElementNS(SVG_NS, 'ellipse');
+        const rx = rRange(0.7, 1.65);
+        const ry = rRange(0.55, 1.15);
+        const rot = Math.round(rand() * 180);
+        el.setAttribute('cx', fmt(cx));
+        el.setAttribute('cy', fmt(cy));
+        el.setAttribute('rx', fmt(rx));
+        el.setAttribute('ry', fmt(ry));
+        el.setAttribute('transform', `rotate(${rot} ${fmt(cx)} ${fmt(cy)})`);
+        el.setAttribute('fill', pick(['var(--fiber-t5a)', 'var(--fiber-t5b)', 'var(--fiber-t5c)']));
+        el.setAttribute('fill-opacity', rRange(0.28, 0.56).toFixed(2));
+        el.setAttribute('stroke', 'none');
+        frag.appendChild(el);
+      }
+
+      rootGroup.appendChild(frag);
+    }
+
+    let renderedW = 0;
+    let renderedH = 0;
+
+    function syncPaperBounds() {
+      const targetW = Math.max(window.innerWidth, document.documentElement.clientWidth, 320);
+      const targetH = Math.max(
+        document.body.scrollHeight,
+        document.documentElement.scrollHeight,
+        window.innerHeight,
+        400,
+      );
+
+      if (targetW <= renderedW && targetH <= renderedH) return;
+
+      const nextW = Math.max(renderedW, Math.ceil(targetW));
+      const nextH = Math.max(renderedH, Math.ceil(targetH));
+
+      // Append only newly exposed strips so existing fibers stay completely frozen
+      if (renderedW === 0 || renderedH === 0) {
+        populateRect(0, 0, nextW, nextH);
+      } else {
+        if (nextW > renderedW) {
+          populateRect(renderedW, 0, nextW - renderedW, renderedH);
+        }
+        if (nextH > renderedH) {
+          populateRect(0, renderedH, nextW, nextH - renderedH);
+        }
+      }
+
+      renderedW = nextW;
+      renderedH = nextH;
+      svg.setAttribute('width', String(renderedW));
+      svg.setAttribute('height', String(renderedH));
+      svg.setAttribute('viewBox', `0 0 ${renderedW} ${renderedH}`);
+      backdrop.setAttribute('data-procedural', 'ready');
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', syncPaperBounds, { once: true });
+    } else {
+      syncPaperBounds();
+    }
+
+    // Re-check after fonts/images settle and whenever accordions/views expand page height
+    window.addEventListener('load', syncPaperBounds, { once: true });
+
+    let timer = null;
+    const scheduleSync = () => {
+      if (timer) return;
+      timer = window.setTimeout(() => {
+        timer = null;
+        syncPaperBounds();
+      }, 120);
+    };
+
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(scheduleSync);
+      ro.observe(document.body);
+    }
+    window.addEventListener('resize', scheduleSync, { passive: true });
+  })();
+</script>

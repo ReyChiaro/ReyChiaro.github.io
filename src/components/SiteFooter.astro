@@ -1,0 +1,38 @@
+---
+import type { SiteProfile } from '@/lib/content';
+
+interface Props {
+  site: SiteProfile['site'];
+  links: SiteProfile['person']['links'];
+}
+
+const { site, links } = Astro.props;
+const currentYear = new Date().getFullYear();
+const yearRange =
+  currentYear > site.copyrightStartYear
+    ? `${site.copyrightStartYear} – ${currentYear}`
+    : String(site.copyrightStartYear);
+---
+
+<footer class="mt-24 border-t border-[var(--rule-subtle)]">
+  <div class="mx-auto flex max-w-[820px] flex-col gap-3 px-5 py-7 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+    <p class="font-serif-editorial text-sm text-[var(--ink-secondary)]">
+      <span class="font-medium text-[var(--ink-primary)]">{site.brand}</span>
+      <span class="mx-2 text-[var(--rule-strong)]">·</span>
+      <span class="tabular-nums">© {yearRange}</span>
+    </p>
+
+    <div class="flex flex-wrap items-center gap-4 text-xs text-[var(--ink-secondary)]">
+      {links.map((link) => (
+        <a
+          href={link.url}
+          target={link.url.startsWith('http') ? '_blank' : undefined}
+          rel={link.url.startsWith('http') ? 'noreferrer' : undefined}
+          class="tag-folio no-underline"
+        >
+          {link.label}
+        </a>
+      ))}
+    </div>
+  </div>
+</footer>
