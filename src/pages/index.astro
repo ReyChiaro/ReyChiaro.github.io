@@ -52,6 +52,9 @@ function renderInlineMarkdown(text: string): string {
               <img
                 src={profile.resolvedAvatar}
                 alt={profile.person.name}
+                width="192"
+                height="192"
+                decoding="async"
                 class="h-full w-full object-cover"
               />
             </div>
@@ -378,6 +381,10 @@ function renderInlineMarkdown(text: string): string {
                       src={logo.src}
                       alt={logo.alt}
                       title={logo.alt}
+                      width="40"
+                      height="40"
+                      loading="lazy"
+                      decoding="async"
                       class="logo-mark h-10 w-10 shrink-0 object-contain"
                     />
                   ))}
@@ -525,48 +532,74 @@ function renderInlineMarkdown(text: string): string {
     </section>
   </div>
 
-  <script is:inline>
-    (() => {
-      document.querySelectorAll('[data-intern-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-intern-toggle');
-          const box = id ? document.getElementById(id) : null;
-          const expanded = btn.getAttribute('aria-expanded') === 'true';
-          btn.setAttribute('aria-expanded', String(!expanded));
-          box?.classList.toggle('hidden', expanded);
-          const chevron = btn.querySelector('[data-chevron]');
-          chevron?.classList.toggle('rotate-180', !expanded);
-        });
+  <script>
+    let aboutAbortController: AbortController | null = null;
+
+    function initAboutPage() {
+      aboutAbortController?.abort();
+
+      const aboutSection = document.getElementById('about');
+      if (!aboutSection) {
+        aboutAbortController = null;
+        return;
+      }
+
+      const ac = new AbortController();
+      aboutAbortController = ac;
+      const { signal } = ac;
+
+      document.querySelectorAll<HTMLButtonElement>('[data-intern-toggle]').forEach((btn) => {
+        btn.addEventListener(
+          'click',
+          () => {
+            const id = btn.getAttribute('data-intern-toggle');
+            const box = id ? document.getElementById(id) : null;
+            const expanded = btn.getAttribute('aria-expanded') === 'true';
+            btn.setAttribute('aria-expanded', String(!expanded));
+            box?.classList.toggle('hidden', expanded);
+            const chevron = btn.querySelector('[data-chevron]');
+            chevron?.classList.toggle('rotate-180', !expanded);
+          },
+          { signal },
+        );
       });
 
-      document.querySelectorAll('[data-bibtex-toggle]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const id = btn.getAttribute('data-bibtex-toggle');
-          const box = id ? document.getElementById(id) : null;
-          box?.classList.toggle('hidden');
-        });
+      document.querySelectorAll<HTMLButtonElement>('[data-bibtex-toggle]').forEach((btn) => {
+        btn.addEventListener(
+          'click',
+          () => {
+            const id = btn.getAttribute('data-bibtex-toggle');
+            const box = id ? document.getElementById(id) : null;
+            box?.classList.toggle('hidden');
+          },
+          { signal },
+        );
       });
 
-      document.querySelectorAll('[data-bibtex-copy]').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const text = btn.getAttribute('data-bibtex-copy') || '';
-          try {
-            await navigator.clipboard.writeText(text);
-            btn.textContent = 'COPIED';
-            setTimeout(() => {
-              btn.textContent = 'COPY';
-            }, 1500);
-          } catch {}
-        });
+      document.querySelectorAll<HTMLButtonElement>('[data-bibtex-copy]').forEach((btn) => {
+        btn.addEventListener(
+          'click',
+          async () => {
+            const text = btn.getAttribute('data-bibtex-copy') || '';
+            try {
+              await navigator.clipboard.writeText(text);
+              btn.textContent = 'COPIED';
+              setTimeout(() => {
+                btn.textContent = 'COPY';
+              }, 1500);
+            } catch {}
+          },
+          { signal },
+        );
       });
 
       // Interactive heatmap day selection (lists activity below heatmap, above news)
-      const heatCells = Array.from(document.querySelectorAll('[data-heat-cell]'));
+      const heatCells = Array.from(document.querySelectorAll<SVGRectElement>('[data-heat-cell]'));
       const dayPanel = document.getElementById('heatmap-day-panel');
       const dayDateEl = document.getElementById('heatmap-day-date');
       const dayListEl = document.getElementById('heatmap-day-list');
       const dayCloseBtn = document.getElementById('heatmap-day-close');
-      let selectedCell = null;
+      let selectedCell: SVGRectElement | null = null;
 
       function clearHeatSelection() {
         if (selectedCell) {
@@ -580,7 +613,7 @@ function renderInlineMarkdown(text: string): string {
         }
       }
 
-      function selectHeatCell(cell) {
+      function selectHeatCell(cell: SVGRectElement) {
         if (!dayPanel || !dayDateEl || !dayListEl) return;
         if (selectedCell === cell) {
           clearHeatSelection();
@@ -596,7 +629,7 @@ function renderInlineMarkdown(text: string): string {
 
         const dateStr = cell.getAttribute('data-date') || '';
         const codeCount = Number(cell.getAttribute('data-code') || '0');
-        let posts = [];
+        let posts: Array<{ title?: string; url?: string }> = [];
         try {
           const rawPosts = cell.getAttribute('data-posts');
           if (rawPosts) posts = JSON.parse(rawPosts);
@@ -648,21 +681,31 @@ function renderInlineMarkdown(text: string): string {
       }
 
       heatCells.forEach((cell) => {
-        cell.addEventListener('click', () => selectHeatCell(cell));
-        cell.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectHeatCell(cell);
-          }
-        });
+        cell.addEventListener('click', () => selectHeatCell(cell), { signal });
+        cell.addEventListener(
+          'keydown',
+          (e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              selectHeatCell(cell);
+            }
+          },
+          { signal },
+        );
       });
 
-      dayCloseBtn?.addEventListener('click', clearHeatSelection);
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && selectedCell) {
-          clearHeatSelection();
-        }
-      });
-    })();
+      dayCloseBtn?.addEventListener('click', clearHeatSelection, { signal });
+      document.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key === 'Escape' && selectedCell) {
+            clearHeatSelection();
+          }
+        },
+        { signal },
+      );
+    }
+
+    document.addEventListener('astro:page-load', initAboutPage);
   </script>
 </BaseLayout>

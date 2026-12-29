@@ -20,6 +20,7 @@ const navItems = [
   <div class="mx-auto flex h-11 max-w-[820px] items-center justify-between px-5 sm:px-6">
     <a
       href="/"
+      data-astro-prefetch="load"
       class="group flex items-center gap-2 text-[var(--ink-primary)] no-underline focus-visible:outline-2"
     >
       {avatar && (
@@ -41,6 +42,7 @@ const navItems = [
           return (
             <a
               href={item.href}
+              data-astro-prefetch="load"
               aria-current={active ? 'page' : undefined}
               class:list={[
                 'relative px-2.5 py-0.5 text-[0.9rem] leading-snug no-underline transition-colors duration-150',
@@ -143,6 +145,7 @@ const navItems = [
         return (
           <a
             href={item.href}
+            data-astro-prefetch="load"
             aria-current={active ? 'page' : undefined}
             class:list={[
               'flex items-center justify-center rounded-[6px] border px-3 py-1.5 text-xs font-bold no-underline',
@@ -161,11 +164,7 @@ const navItems = [
 
 <script is:inline>
   (() => {
-    const STORAGE_KEY = 'chiaro-color-theme';
-    const root = document.documentElement;
-    const toggleBtn = document.getElementById('theme-toggle');
-    const mobileBtn = document.getElementById('mobile-menu-toggle');
-    const mobileNav = document.getElementById('mobile-nav');
+    const STORAGE_KEY = 'chiaro-theme-mode';
     const mediaQuery = window.matchMedia
       ? window.matchMedia('(prefers-color-scheme: dark)')
       : null;
@@ -183,6 +182,8 @@ const navItems = [
     }
 
     function applyTheme(mode) {
+      const root = document.documentElement;
+      const toggleBtn = document.getElementById('theme-toggle');
       const effective = mode === 'system' ? getSystemTheme() : mode;
       root.setAttribute('data-theme-mode', mode);
       root.setAttribute('data-theme', effective);
@@ -209,48 +210,66 @@ const navItems = [
       }
     }
 
-    applyTheme(getSavedMode());
+    function bindHeaderControls() {
+      applyTheme(getSavedMode());
 
-    toggleBtn?.addEventListener('click', () => {
-      const currentMode = root.getAttribute('data-theme-mode') || 'system';
-      const osTheme = getSystemTheme();
-      const opposite = osTheme === 'dark' ? 'light' : 'dark';
-      const nextMode =
-        currentMode === 'system'
-          ? opposite
-          : currentMode === opposite
-            ? osTheme
-            : 'system';
+      const toggleBtn = document.getElementById('theme-toggle');
+      if (toggleBtn && toggleBtn.dataset.bound !== 'true') {
+        toggleBtn.dataset.bound = 'true';
+        toggleBtn.addEventListener('click', () => {
+          const currentMode = document.documentElement.getAttribute('data-theme-mode') || 'system';
+          const osTheme = getSystemTheme();
+          const opposite = osTheme === 'dark' ? 'light' : 'dark';
+          const nextMode =
+            currentMode === 'system'
+              ? opposite
+              : currentMode === opposite
+                ? osTheme
+                : 'system';
 
-      try {
-        if (nextMode === 'system') {
-          localStorage.removeItem(STORAGE_KEY);
-        } else {
-          localStorage.setItem(STORAGE_KEY, nextMode);
-        }
-      } catch {}
-      applyTheme(nextMode);
-    });
-
-    const handleSystemChange = () => {
-      if ((root.getAttribute('data-theme-mode') || 'system') === 'system') {
-        applyTheme('system');
+          try {
+            if (nextMode === 'system') {
+              localStorage.removeItem(STORAGE_KEY);
+            } else {
+              localStorage.setItem(STORAGE_KEY, nextMode);
+            }
+          } catch {}
+          applyTheme(nextMode);
+        });
       }
-    };
-    if (mediaQuery && mediaQuery.addEventListener) {
-      mediaQuery.addEventListener('change', handleSystemChange);
+
+      const mobileBtn = document.getElementById('mobile-menu-toggle');
+      const mobileNav = document.getElementById('mobile-nav');
+      if (mobileBtn && mobileBtn.dataset.bound !== 'true') {
+        mobileBtn.dataset.bound = 'true';
+        mobileBtn.addEventListener('click', () => {
+          const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+          mobileBtn.setAttribute('aria-expanded', String(!expanded));
+          mobileNav?.classList.toggle('hidden', expanded);
+        });
+      }
     }
 
-    window.addEventListener('storage', (event) => {
-      if (event.key === STORAGE_KEY) {
-        applyTheme(getSavedMode());
-      }
-    });
+    if (!window.__chiaroHeaderGlobalBound) {
+      window.__chiaroHeaderGlobalBound = true;
 
-    mobileBtn?.addEventListener('click', () => {
-      const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
-      mobileBtn.setAttribute('aria-expanded', String(!expanded));
-      mobileNav?.classList.toggle('hidden', expanded);
-    });
+      if (mediaQuery && mediaQuery.addEventListener) {
+        mediaQuery.addEventListener('change', () => {
+          if ((document.documentElement.getAttribute('data-theme-mode') || 'system') === 'system') {
+            applyTheme('system');
+          }
+        });
+      }
+
+      window.addEventListener('storage', (event) => {
+        if (event.key === STORAGE_KEY) {
+          applyTheme(getSavedMode());
+        }
+      });
+
+      document.addEventListener('astro:page-load', bindHeaderControls);
+    }
+
+    bindHeaderControls();
   })();
 </script>

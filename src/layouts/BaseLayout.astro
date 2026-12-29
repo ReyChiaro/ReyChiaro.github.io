@@ -1,9 +1,9 @@
 ---
 import '@fontsource-variable/newsreader';
 import '@fontsource-variable/jetbrains-mono';
-import 'katex/dist/katex.min.css';
 import '../styles/global.css';
 
+import { ClientRouter } from 'astro:transitions';
 import PaperTexture from '@/components/PaperTexture.astro';
 import SiteHeader from '@/components/SiteHeader.astro';
 import SiteFooter from '@/components/SiteFooter.astro';
@@ -25,7 +25,7 @@ const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light" data-theme-mode="system">
+<html lang="en" data-theme="light" data-theme-mode="system" transition:animate="none">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -35,31 +35,36 @@ const currentPath = Astro.url.pathname;
     <link rel="icon" href="/favicon.ico?v=2" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=2" />
     <link rel="alternate" type="application/rss+xml" title={profile.site.brand} href="/rss.xml" />
+    <ClientRouter />
 
-    <!-- Optional Noto Serif SC webfont with swap fallback to Songti SC / STSong -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-
-    <!-- Prevent theme flash (FOUC) prior to first paint; default follows system -->
+    <!-- Prevent theme flash (FOUC) on initial paint and soft transitions; default follows system -->
     <script is:inline>
       (() => {
-        const key = 'chiaro-color-theme';
-        let mode = 'system';
-        try {
-          const saved = localStorage.getItem(key);
-          if (saved === 'dark' || saved === 'light') {
-            mode = saved;
-          }
-        } catch {}
-        const prefersDark =
-          window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const effective = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
-        document.documentElement.setAttribute('data-theme-mode', mode);
-        document.documentElement.setAttribute('data-theme', effective);
+        const key = 'chiaro-theme-mode';
+        function applyInitialTheme(doc) {
+          const target = doc ? doc.documentElement : document.documentElement;
+          let mode = 'system';
+          try {
+            const saved = localStorage.getItem(key);
+            if (saved === 'dark' || saved === 'light') {
+              mode = saved;
+            }
+          } catch {}
+          const prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          const effective = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+          target.setAttribute('data-theme-mode', mode);
+          target.setAttribute('data-theme', effective);
+        }
+        applyInitialTheme(document);
+        if (!window.__chiaroThemeSwapBound) {
+          window.__chiaroThemeSwapBound = true;
+          document.addEventListener('astro:before-swap', (event) => {
+            if (event && event.newDocument) {
+              applyInitialTheme(event.newDocument);
+            }
+          });
+        }
       })();
     </script>
   </head>
@@ -87,76 +92,86 @@ const currentPath = Astro.url.pathname;
       <SiteFooter site={profile.site} links={profile.person.links} />
     </div>
 
-    <!-- Progressive enhancement for Shiki code blocks (language bar + one-click copy) -->
+    <!-- Progressive enhancement for Shiki code blocks & Markdown Gantt charts -->
     <script is:inline>
       (() => {
-        document.querySelectorAll('.editorial-prose pre.astro-code').forEach((pre) => {
-          if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
-          const lang = pre.getAttribute('data-language') || 'text';
-          const wrapper = document.createElement('div');
-          wrapper.className = 'code-block-wrapper';
+        function enhanceProseWidgets() {
+          document.querySelectorAll('.editorial-prose pre.astro-code').forEach((pre) => {
+            if (pre.parentElement?.classList.contains('code-block-wrapper')) return;
+            const lang = pre.getAttribute('data-language') || 'text';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'code-block-wrapper';
 
-          const header = document.createElement('div');
-          header.className = 'code-block-header';
+            const header = document.createElement('div');
+            header.className = 'code-block-header';
 
-          const label = document.createElement('span');
-          label.textContent = lang;
+            const label = document.createElement('span');
+            label.textContent = lang;
 
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'code-copy-btn';
-          btn.textContent = 'COPY';
-          btn.setAttribute('aria-label', 'Copy code');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'code-copy-btn';
+            btn.textContent = 'COPY';
+            btn.setAttribute('aria-label', 'Copy code');
 
-          btn.addEventListener('click', async () => {
-            const text = pre.innerText || '';
-            try {
-              await navigator.clipboard.writeText(text);
-              btn.textContent = 'COPIED';
-              btn.setAttribute('data-copied', 'true');
-              setTimeout(() => {
-                btn.textContent = 'COPY';
-                btn.removeAttribute('data-copied');
-              }, 1600);
-            } catch {}
+            btn.addEventListener('click', async () => {
+              const text = pre.innerText || '';
+              try {
+                await navigator.clipboard.writeText(text);
+                btn.textContent = 'COPIED';
+                btn.setAttribute('data-copied', 'true');
+                setTimeout(() => {
+                  btn.textContent = 'COPY';
+                  btn.removeAttribute('data-copied');
+                }, 1600);
+              } catch {}
+            });
+
+            header.appendChild(label);
+            header.appendChild(btn);
+            pre.parentNode?.insertBefore(wrapper, pre);
+            wrapper.appendChild(header);
+            wrapper.appendChild(pre);
           });
 
-          header.appendChild(label);
-          header.appendChild(btn);
-          pre.parentNode?.insertBefore(wrapper, pre);
-          wrapper.appendChild(header);
-          wrapper.appendChild(pre);
-        });
+          // Interactive detail inspector for Markdown ```gantt charts
+          document.querySelectorAll('[data-editorial-gantt]').forEach((chart) => {
+            if (chart.getAttribute('data-gantt-bound') === 'true') return;
+            chart.setAttribute('data-gantt-bound', 'true');
+            const inspector = chart.querySelector('[data-gantt-inspector]');
+            const rows = chart.querySelectorAll('[data-gantt-row]');
+            if (!inspector || rows.length === 0) return;
 
-        // Interactive detail inspector for Markdown ```gantt charts
-        document.querySelectorAll('[data-editorial-gantt]').forEach((chart) => {
-          const inspector = chart.querySelector('[data-gantt-inspector]');
-          const rows = chart.querySelectorAll('[data-gantt-row]');
-          if (!inspector || rows.length === 0) return;
-
-          const selectRow = (row) => {
-            rows.forEach((r) => r.classList.toggle('is-selected', r === row));
-            const title = row.getAttribute('data-gantt-title') || '';
-            const detail = row.getAttribute('data-gantt-detail') || '';
-            inspector.textContent = '';
-            const strong = document.createElement('strong');
-            strong.textContent = title;
-            inspector.appendChild(strong);
-            if (detail) {
-              inspector.appendChild(document.createTextNode(' — ' + detail));
-            }
-          };
-
-          rows.forEach((row) => {
-            row.addEventListener('click', () => selectRow(row));
-            row.addEventListener('keydown', (e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                selectRow(row);
+            const selectRow = (row) => {
+              rows.forEach((r) => r.classList.toggle('is-selected', r === row));
+              const title = row.getAttribute('data-gantt-title') || '';
+              const detail = row.getAttribute('data-gantt-detail') || '';
+              inspector.textContent = '';
+              const strong = document.createElement('strong');
+              strong.textContent = title;
+              inspector.appendChild(strong);
+              if (detail) {
+                inspector.appendChild(document.createTextNode(' — ' + detail));
               }
+            };
+
+            rows.forEach((row) => {
+              row.addEventListener('click', () => selectRow(row));
+              row.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  selectRow(row);
+                }
+              });
             });
           });
-        });
+        }
+
+        if (!window.__chiaroProseBound) {
+          window.__chiaroProseBound = true;
+          document.addEventListener('astro:page-load', enhanceProseWidgets);
+        }
+        enhanceProseWidgets();
       })();
     </script>
   </body>

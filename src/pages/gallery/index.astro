@@ -36,5 +36,5 @@ const records: PolaroidRecord[] = galleryItems.map((item) => ({
     </h1>
   </header>
 
-  <PolaroidGallery client:load items={records} defaultTags={DEFAULT_GALLERY_TAGS} />
+  <PolaroidGallery client:idle items={records} defaultTags={DEFAULT_GALLERY_TAGS} />
 </BaseLayout>

@@ -11,7 +11,12 @@
  */
 ---
 
-<div id="paper-canvas-backdrop" class="paper-canvas-backdrop" aria-hidden="true">
+<div
+  id="paper-canvas-backdrop"
+  class="paper-canvas-backdrop"
+  aria-hidden="true"
+  transition:persist="paper-backdrop"
+>
   <div class="paper-fibers-layer"></div>
   <svg
     id="paper-fibers-svg"
@@ -26,6 +31,8 @@
     const backdrop = document.getElementById('paper-canvas-backdrop');
     const svg = document.getElementById('paper-fibers-svg');
     if (!backdrop || !svg) return;
+    if (backdrop.dataset.paperInitialized === 'true') return;
+    backdrop.dataset.paperInitialized = 'true';
 
     const SVG_NS = 'http://www.w3.org/2000/svg';
     const rootGroup = document.createElementNS(SVG_NS, 'g');
@@ -257,6 +264,13 @@
     if (typeof ResizeObserver !== 'undefined') {
       const ro = new ResizeObserver(scheduleSync);
       ro.observe(document.body);
+      document.addEventListener('astro:page-load', () => {
+        ro.disconnect();
+        ro.observe(document.body);
+        syncPaperBounds();
+      });
+    } else {
+      document.addEventListener('astro:page-load', syncPaperBounds);
     }
     window.addEventListener('resize', scheduleSync, { passive: true });
   })();

@@ -129,17 +129,25 @@ const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
     ))}
   </div>
 
-  <script is:inline>
-    (() => {
-      const filterButtons = Array.from(document.querySelectorAll('#blog-filter-bar button[data-tag]'));
-      const entryTagButtons = Array.from(document.querySelectorAll('button[data-entry-tag]'));
-      const entries = Array.from(document.querySelectorAll('.blog-entry'));
-      const groups = Array.from(document.querySelectorAll('.blog-year-group'));
+  <script>
+    function initBlogFilter() {
+      const filterBar = document.getElementById('blog-filter-bar');
+      if (!filterBar || filterBar.dataset.bound === 'true') return;
+      filterBar.dataset.bound = 'true';
+
+      const filterButtons = Array.from(
+        filterBar.querySelectorAll<HTMLButtonElement>('button[data-tag]'),
+      );
+      const entryTagButtons = Array.from(
+        document.querySelectorAll<HTMLButtonElement>('button[data-entry-tag]'),
+      );
+      const entries = Array.from(document.querySelectorAll<HTMLElement>('.blog-entry'));
+      const groups = Array.from(document.querySelectorAll<HTMLElement>('.blog-year-group'));
       const emptyBox = document.getElementById('blog-empty-state');
       const emptyTagEl = document.getElementById('blog-empty-tag');
       const resetBtn = document.getElementById('blog-empty-reset');
 
-      function applyTag(selectedRaw, syncUrl = true) {
+      function applyTag(selectedRaw: string, syncUrl = true) {
         const selectedLower = (selectedRaw || 'all').toLowerCase();
 
         filterButtons.forEach((btn) => {
@@ -209,6 +217,8 @@ const years = Array.from(byYear.entries()).sort((a, b) => b[0] - a[0]);
           }
         }
       } catch {}
-    })();
+    }
+
+    document.addEventListener('astro:page-load', initBlogFilter);
   </script>
 </BaseLayout>

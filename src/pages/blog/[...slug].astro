@@ -1,5 +1,6 @@
 ---
 import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { getUnifiedArticles } from '@/lib/articles';
 import { formatShortDate } from '@/lib/content';
@@ -165,16 +166,22 @@ const showToc = article.toc && tocHeadings.length > 1;
   </article>
 
   {showToc && (
-    <script is:inline>
-      (() => {
+    <script>
+      let tocObserver: IntersectionObserver | null = null;
+
+      function initFloatingToc() {
+        tocObserver?.disconnect();
+        tocObserver = null;
+
         const root = document.getElementById('floating-toc');
         const openBtn = document.getElementById('floating-toc-open');
         const closeBtn = document.getElementById('floating-toc-close');
-        if (!root || !openBtn || !closeBtn) return;
+        if (!root || !openBtn || !closeBtn || root.dataset.bound === 'true') return;
+        root.dataset.bound = 'true';
 
-        function setOpen(open) {
-          root.setAttribute('data-open', String(open));
-          openBtn.setAttribute('aria-expanded', String(open));
+        function setOpen(open: boolean) {
+          root!.setAttribute('data-open', String(open));
+          openBtn!.setAttribute('aria-expanded', String(open));
         }
 
         // Default open on desktop/tablet; gracefully collapsed on narrow mobile screens
@@ -188,16 +195,16 @@ const showToc = article.toc && tocHeadings.length > 1;
         closeBtn.addEventListener('click', () => setOpen(false));
 
         // Active heading tracking while scrolling
-        const links = Array.from(root.querySelectorAll('[data-toc-slug]'));
+        const links = Array.from(root.querySelectorAll<HTMLAnchorElement>('[data-toc-slug]'));
         const headingEls = links
           .map((link) => {
             const slug = link.getAttribute('data-toc-slug');
             return slug ? document.getElementById(slug) : null;
           })
-          .filter(Boolean);
+          .filter((el): el is HTMLElement => el !== null);
 
         if (headingEls.length > 0 && typeof IntersectionObserver !== 'undefined') {
-          const activate = (id) => {
+          const activate = (id: string) => {
             links.forEach((link) => {
               link.classList.toggle('is-active', link.getAttribute('data-toc-slug') === id);
             });
@@ -214,6 +221,7 @@ const showToc = article.toc && tocHeadings.length > 1;
             },
             { rootMargin: '-72px 0px -65% 0px', threshold: 0 },
           );
+          tocObserver = io;
           headingEls.forEach((el) => io.observe(el));
 
           links.forEach((link) => {
@@ -223,7 +231,9 @@ const showToc = article.toc && tocHeadings.length > 1;
             });
           });
         }
-      })();
+      }
+
+      document.addEventListener('astro:page-load', initFloatingToc);
     </script>
   )}
 </BaseLayout>

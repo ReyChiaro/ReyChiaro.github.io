@@ -12,6 +12,10 @@ import { remarkEditorialGantt } from './src/lib/remark-gantt.mjs';
 export default defineConfig({
   site: 'https://reychiaro.github.io',
   output: 'static',
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'hover',
+  },
   integrations: [react(), mdx(), sitemap()],
   vite: {
     plugins: [tailwindcss()],

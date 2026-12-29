@@ -82,7 +82,7 @@
   --ease-paper: cubic-bezier(0.22, 1, 0.36, 1);
 
   /* Font Stacks */
-  --font-serif: "Newsreader Variable", "Newsreader", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
+  --font-serif: "Newsreader Variable", "Newsreader", "Noto Serif CJK SC", "Noto Serif SC", "Songti SC", "STSong", Georgia, serif;
   --font-kai: "LXGW WenKai", "Kaiti SC", "STKaiti", "Newsreader Variable", Georgia, serif;
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }

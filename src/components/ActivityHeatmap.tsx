@@ -137,6 +137,7 @@ export default function ActivityHeatmap({ data }: Props) {
             week.map((day, rowIdx) => {
               const x = labelLeft + colIdx * STEP;
               const y = labelTop + rowIdx * STEP;
+              const tooltip = formatTooltip(day);
               return (
                 <rect
                   key={day.date}
@@ -145,25 +146,24 @@ export default function ActivityHeatmap({ data }: Props) {
                   width={CELL}
                   height={CELL}
                   rx={2.2}
-                  ry={2.2}
                   fill={getCellFill(day)}
                   stroke={
                     day.kind === 'both'
                       ? 'color-mix(in oklch, var(--ink-primary) 26%, transparent)'
-                      : 'transparent'
+                      : undefined
                   }
-                  strokeWidth={0.6}
+                  strokeWidth={day.kind === 'both' ? 0.6 : undefined}
                   className="heatmap-cell"
                   data-heat-cell=""
                   data-date={day.date}
-                  data-code={String(day.codeCount)}
-                  data-posts={day.posts.length > 0 ? JSON.stringify(day.posts) : ''}
+                  data-code={day.codeCount > 0 ? String(day.codeCount) : undefined}
+                  data-posts={day.posts.length > 0 ? JSON.stringify(day.posts) : undefined}
                   tabIndex={0}
                   role="button"
                   aria-pressed="false"
-                  aria-label={formatTooltip(day)}
+                  aria-label={tooltip}
                 >
-                  <title>{formatTooltip(day)}</title>
+                  {day.kind !== 'none' && <title>{tooltip}</title>}
                 </rect>
               );
             }),
