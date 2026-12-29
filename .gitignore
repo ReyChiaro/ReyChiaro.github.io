@@ -1,0 +1,19 @@
+# Build outputs & caches
+dist/
+.astro/
+.agents/
+skills-lock.json
+node_modules/
+
+# Content worktree (mounted from `blogs` branch)
+src/content/
+DESIGN.md
+README.md
+
+# Generated build-time data
+src/generated/
+
+# OS & logs
+.DS_Store
+Thumbs.db
+*.log

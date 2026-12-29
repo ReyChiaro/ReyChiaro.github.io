@@ -1,0 +1,42 @@
+{
+  "name": "reychiaro-editorial-site",
+  "type": "module",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "setup:content": "node scripts/setup-content.mjs",
+    "heatmap": "node scripts/build-heatmap.mjs",
+    "dev": "ASTRO_TELEMETRY_DISABLED=1 node scripts/setup-content.mjs && ASTRO_TELEMETRY_DISABLED=1 node scripts/build-heatmap.mjs && ASTRO_TELEMETRY_DISABLED=1 astro dev",
+    "build": "ASTRO_TELEMETRY_DISABLED=1 node scripts/setup-content.mjs && ASTRO_TELEMETRY_DISABLED=1 node scripts/build-heatmap.mjs && ASTRO_TELEMETRY_DISABLED=1 astro build",
+    "preview": "ASTRO_TELEMETRY_DISABLED=1 astro preview",
+    "check": "ASTRO_TELEMETRY_DISABLED=1 astro check"
+  },
+  "dependencies": {
+    "@astrojs/mdx": "^4.2.5",
+    "@astrojs/react": "^4.2.7",
+    "@astrojs/rss": "^4.0.11",
+    "@astrojs/sitemap": "^3.3.1",
+    "@fontsource-variable/jetbrains-mono": "^5.2.5",
+    "@fontsource-variable/newsreader": "^5.2.5",
+    "@tailwindcss/vite": "^4.1.4",
+    "astro": "^5.7.10",
+    "gray-matter": "^4.0.3",
+    "js-yaml": "^4.1.0",
+    "katex": "^0.16.22",
+    "lucide-react": "^0.503.0",
+    "motion": "^12.9.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "rehype-katex": "^7.0.1",
+    "remark-math": "^6.0.0",
+    "tailwindcss": "^4.1.4",
+    "unist-util-visit": "^5.0.0"
+  },
+  "devDependencies": {
+    "@astrojs/check": "^0.9.4",
+    "@types/js-yaml": "^4.0.9",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "typescript": "^5.8.3"
+  }
+}
