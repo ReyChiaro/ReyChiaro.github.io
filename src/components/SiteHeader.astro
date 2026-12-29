@@ -64,12 +64,25 @@ const navItems = [
       <button
         type="button"
         id="theme-toggle"
-        aria-label="Toggle color theme"
-        title="Toggle Light / Dark theme"
-        class="pressable inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-[var(--rule-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--ink-secondary)] hover:border-[var(--rule-strong)] hover:text-[var(--ink-primary)] sm:w-[4.75rem] cursor-pointer"
+        aria-label="Theme: System"
+        title="Theme: System (click to cycle System / Light / Dark)"
+        class="pressable inline-flex h-7 items-center justify-center gap-1.5 rounded-full border border-[var(--rule-subtle)] bg-[var(--bg-card)] px-2.5 text-xs text-[var(--ink-secondary)] hover:border-[var(--rule-strong)] hover:text-[var(--ink-primary)] sm:w-[5.25rem] cursor-pointer"
       >
         <svg
-          class="theme-icon-sun hidden h-3.5 w-3.5"
+          class="theme-icon-system h-3.5 w-3.5 shrink-0"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3" width="20" height="14" rx="2" />
+          <path d="M8 21h8M12 17v4" />
+        </svg>
+        <svg
+          class="theme-icon-sun hidden h-3.5 w-3.5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -82,7 +95,7 @@ const navItems = [
           <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
         </svg>
         <svg
-          class="theme-icon-moon hidden h-3.5 w-3.5"
+          class="theme-icon-moon hidden h-3.5 w-3.5 shrink-0"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
@@ -93,7 +106,7 @@ const navItems = [
         >
           <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
         </svg>
-        <span class="theme-label hidden w-[5ch] text-left font-mono-code text-[0.68rem] tracking-wide sm:inline">Light</span>
+        <span class="theme-label hidden w-[6ch] text-left font-mono-code text-[0.68rem] tracking-wide sm:inline">System</span>
       </button>
 
       <button
@@ -153,27 +166,85 @@ const navItems = [
     const toggleBtn = document.getElementById('theme-toggle');
     const mobileBtn = document.getElementById('mobile-menu-toggle');
     const mobileNav = document.getElementById('mobile-nav');
+    const mediaQuery = window.matchMedia
+      ? window.matchMedia('(prefers-color-scheme: dark)')
+      : null;
 
-    function syncThemeUI() {
-      const isDark = root.getAttribute('data-theme') === 'dark';
-      const sun = toggleBtn?.querySelector('.theme-icon-sun');
-      const moon = toggleBtn?.querySelector('.theme-icon-moon');
-      const label = toggleBtn?.querySelector('.theme-label');
-      if (sun) sun.classList.toggle('hidden', !isDark);
-      if (moon) moon.classList.toggle('hidden', isDark);
-      if (label) label.textContent = isDark ? 'Dark' : 'Light';
+    function getSavedMode() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved === 'light' || saved === 'dark') return saved;
+      } catch {}
+      return 'system';
     }
 
-    syncThemeUI();
+    function getSystemTheme() {
+      return mediaQuery && mediaQuery.matches ? 'dark' : 'light';
+    }
+
+    function applyTheme(mode) {
+      const effective = mode === 'system' ? getSystemTheme() : mode;
+      root.setAttribute('data-theme-mode', mode);
+      root.setAttribute('data-theme', effective);
+
+      const sysIcon = toggleBtn?.querySelector('.theme-icon-system');
+      const sunIcon = toggleBtn?.querySelector('.theme-icon-sun');
+      const moonIcon = toggleBtn?.querySelector('.theme-icon-moon');
+      const label = toggleBtn?.querySelector('.theme-label');
+
+      if (sysIcon) sysIcon.classList.toggle('hidden', mode !== 'system');
+      if (sunIcon) sunIcon.classList.toggle('hidden', mode !== 'light');
+      if (moonIcon) moonIcon.classList.toggle('hidden', mode !== 'dark');
+
+      const modeLabel = mode === 'system' ? 'System' : mode === 'dark' ? 'Dark' : 'Light';
+      if (label) label.textContent = modeLabel;
+
+      if (toggleBtn) {
+        const detail =
+          mode === 'system'
+            ? `System (${effective === 'dark' ? 'Dark' : 'Light'})`
+            : modeLabel;
+        toggleBtn.setAttribute('aria-label', `Theme: ${detail}`);
+        toggleBtn.setAttribute('title', `Theme: ${detail} · Click to switch`);
+      }
+    }
+
+    applyTheme(getSavedMode());
 
     toggleBtn?.addEventListener('click', () => {
-      const current = root.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-      const next = current === 'dark' ? 'light' : 'dark';
-      root.setAttribute('data-theme', next);
+      const currentMode = root.getAttribute('data-theme-mode') || 'system';
+      const osTheme = getSystemTheme();
+      const opposite = osTheme === 'dark' ? 'light' : 'dark';
+      const nextMode =
+        currentMode === 'system'
+          ? opposite
+          : currentMode === opposite
+            ? osTheme
+            : 'system';
+
       try {
-        localStorage.setItem(STORAGE_KEY, next);
+        if (nextMode === 'system') {
+          localStorage.removeItem(STORAGE_KEY);
+        } else {
+          localStorage.setItem(STORAGE_KEY, nextMode);
+        }
       } catch {}
-      syncThemeUI();
+      applyTheme(nextMode);
+    });
+
+    const handleSystemChange = () => {
+      if ((root.getAttribute('data-theme-mode') || 'system') === 'system') {
+        applyTheme('system');
+      }
+    };
+    if (mediaQuery && mediaQuery.addEventListener) {
+      mediaQuery.addEventListener('change', handleSystemChange);
+    }
+
+    window.addEventListener('storage', (event) => {
+      if (event.key === STORAGE_KEY) {
+        applyTheme(getSavedMode());
+      }
     });
 
     mobileBtn?.addEventListener('click', () => {

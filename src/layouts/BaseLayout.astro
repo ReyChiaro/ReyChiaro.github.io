@@ -25,7 +25,7 @@ const currentPath = Astro.url.pathname;
 ---
 
 <!doctype html>
-<html lang="en" data-theme="light">
+<html lang="en" data-theme="light" data-theme-mode="system">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -44,20 +44,22 @@ const currentPath = Astro.url.pathname;
       rel="stylesheet"
     />
 
-    <!-- Prevent theme flash (FOUC) prior to first paint -->
+    <!-- Prevent theme flash (FOUC) prior to first paint; default follows system -->
     <script is:inline>
       (() => {
         const key = 'chiaro-color-theme';
+        let mode = 'system';
         try {
           const saved = localStorage.getItem(key);
           if (saved === 'dark' || saved === 'light') {
-            document.documentElement.setAttribute('data-theme', saved);
-            return;
+            mode = saved;
           }
         } catch {}
         const prefersDark =
           window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.setAttribute('data-theme', prefersDark ? 'dark' : 'light');
+        const effective = mode === 'system' ? (prefersDark ? 'dark' : 'light') : mode;
+        document.documentElement.setAttribute('data-theme-mode', mode);
+        document.documentElement.setAttribute('data-theme', effective);
       })();
     </script>
   </head>
