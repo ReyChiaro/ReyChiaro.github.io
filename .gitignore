@@ -1,10 +1,7 @@
+# OS & editor artifacts
 .DS_Store
 Thumbs.db
-db.json
 *.log
-node_modules/
-public/
-.deploy*/
-_multiconfig.yml
-*.py
-**.ttf
+
+# Private local drafts (never committed)
+.local/
